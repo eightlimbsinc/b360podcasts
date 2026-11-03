@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evolve episode publishing form</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F1EC; --surface:#FFFFFF; --ink:#031F38; --muted:#4F6175; --line:#D5D9DC;
+  --accent:#22E8EB; --accent-ink:#031F38; --field:#FAFAF7; --ok:#0E7C66; --warn:#9A5B00; --bad:#B42318;
+  --chip-ok:#D9F7F2; --chip-bad:#FDE7E5; --chip-warn:#FFF1D6;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#031F38; --surface:#0A2A47; --ink:#F2F1EC; --muted:#A9BACB; --line:#1E4466;
+    --accent:#22E8EB; --accent-ink:#031F38; --field:#06243F; --ok:#5EE6C8; --warn:#F5C26B; --bad:#FF8A80;
+    --chip-ok:#0F3F4A; --chip-bad:#4A1F25; --chip-warn:#4A3815;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#031F38; --surface:#0A2A47; --ink:#F2F1EC; --muted:#A9BACB; --line:#1E4466;
+  --accent:#22E8EB; --accent-ink:#031F38; --field:#06243F; --ok:#5EE6C8; --warn:#F5C26B; --bad:#FF8A80;
+  --chip-ok:#0F3F4A; --chip-bad:#4A1F25; --chip-warn:#4A3815;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 "Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Unbounded","Arial Black",system-ui,sans-serif;font-weight:400;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:22px;border-bottom:1px solid var(--line);margin-bottom:28px}
+header.top h1{font-size:clamp(24px,3.6vw,38px);line-height:1.1}
+header.top p{margin:8px 0 0;color:var(--muted);max-width:60ch}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+section.block{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 22px 8px;margin-bottom:22px}
+section.block > h2{font-size:19px;margin-bottom:4px}
+section.block > .lede{color:var(--muted);margin:0 0 18px;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media (max-width:620px){.grid{grid-template-columns:1fr}}
+.full{grid-column:1/-1}
+label.f{display:block;margin-bottom:16px}
+label.f > span{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:13px;margin-bottom:6px}
+label.f > span small{font-weight:400;color:var(--muted)}
+input[type=text],input[type=url],input[type=number],input[type=date],input[type=time],textarea,select{
+  width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hint{display:block;color:var(--muted);font-size:12.5px;margin-top:5px}
+.hint.bad{color:var(--bad)} .hint.warn{color:var(--warn)}
+.check{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:14px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.drop{border:1.5px dashed var(--line);border-radius:10px;padding:12px;display:flex;gap:14px;align-items:center;background:var(--field);min-height:84px}
+.drop img{width:auto;max-width:120px;max-height:96px;border-radius:6px;display:block}
+.drop .meta{font-size:13px;color:var(--muted);flex:1;min-width:0;overflow-wrap:anywhere}
+.drop .meta b{color:var(--ink);font-weight:600}
+.drop input[type=file]{font-size:13px;max-width:100%}
+.btn{font:600 14px/1 "Manrope",system-ui,sans-serif;border-radius:999px;padding:11px 18px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:7px 12px;font-size:13px}
+.btn.ghost{border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.person{border:1px solid var(--line);border-radius:12px;padding:16px 16px 2px;margin-bottom:16px}
+.person-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.person-head h3{font-size:15px}
+.add-row{margin:0 0 18px}
+
+/* readiness rail */
+aside.rail{position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+@media (max-width:900px){aside.rail{position:static}}
+.rail-card{background:var(--ink);color:var(--bg);border-radius:16px;padding:22px}
+.rail-card h2{font-size:17px;margin-bottom:14px}
+.dest{padding:12px 0;border-top:1px solid color-mix(in srgb,var(--bg) 18%,transparent)}
+.dest:first-of-type{border-top:0;padding-top:0}
+.dest-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dest-head h3{font-family:"Manrope",system-ui,sans-serif;font-weight:600;font-size:14px}
+.meter{height:6px;border-radius:99px;background:color-mix(in srgb,var(--bg) 18%,transparent);margin:8px 0 6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);transition:width .25s ease}
+.count{font-size:12.5px;opacity:.8}
+.dest ul{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px}
+.dest li{display:flex;gap:8px;padding:2px 0;opacity:.9}
+.dest li::before{content:"";flex:0 0 8px;height:8px;border-radius:50%;margin-top:6px;background:color-mix(in srgb,var(--bg) 35%,transparent)}
+.dest li.ok{opacity:.55}
+.dest li.ok::before{background:var(--accent)}
+.dest li.warn::before{background:#F5C26B}
+.rail-actions{display:grid;gap:10px;margin-top:18px}
+.rail-actions .btn{width:100%;border-color:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--bg)}
+.rail-actions .btn.primary{color:var(--accent-ink);border-color:var(--accent)}
+.saved{font-size:12px;opacity:.7;margin-top:12px;text-align:center}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .rail-card{background:#F2F1EC;color:#031F38}
+  :root:not([data-theme="light"]) .rail-actions .btn{color:#031F38;border-color:#9AA9B8}
+  :root:not([data-theme="light"]) .rail-actions .btn.primary{border-color:var(--accent)}
+}
+:root[data-theme="dark"] .rail-card{background:#F2F1EC;color:#031F38}
+:root[data-theme="dark"] .rail-actions .btn{color:#031F38;border-color:#9AA9B8}
+
+/* export dialog */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px)}
+dialog::backdrop{background:rgba(3,31,56,.55)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 48px)}
+.dlg h2{font-size:18px}
+.dlg textarea{min-height:320px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){.meter i,.toast{transition:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Evolve episode publishing form</h1>
+      <p>Fill this in once per episode. It checks every field against the platform and SOP specs, then exports one record for YouTube, Spotify and the website.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn ghost small" id="newEp" type="button">Start new episode</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main>
+      <section class="block" aria-labelledby="h-ep">
+        <h2 id="h-ep">Episode</h2>
+        <p class="lede">Shared details. YouTube and Spotify use these unless you override them below.</p>
+        <div class="grid">
+          <label class="f"><span>Episode number</span><input type="number" min="1" data-bind="ep.number" placeholder="15"></label>
+          <label class="f"><span>Slug <small>for the website URL</small></span><input type="text" data-bind="ep.slug" placeholder="operationalizing-marketing-orgs"></label>
+          <label class="f full"><span>Title <small data-count="ep.title"></small></span><input type="text" data-bind="ep.title" placeholder="Episode title"></label>
+          <label class="f full"><span>Description <small data-count="ep.description"></small></span><textarea data-bind="ep.description" placeholder="Show notes used on every platform"></textarea></label>
+          <label class="f"><span>Publish date</span><input type="date" data-bind="ep.date"></label>
+          <label class="f"><span>Publish time <small>New York time</small></span><input type="time" data-bind="ep.time"></label>
+          <p class="hint full" id="dateHint" style="margin:-6px 0 16px"></p>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="h-people">
+        <h2 id="h-people">Speaker and guests</h2>
+        <p class="lede">Used on the website episode page. Headshots must be 626 × 770 px, JPG or PNG, face and upper body inside the safe zone, no text.</p>
+        <div id="people"></div>
+        <div class="add-row"><button class="btn small" type="button" id="addGuest">Add guest</button></div>
+      </section>
+
+      <section class="block" aria-labelledby="h-yt">
+        <h2 id="h-yt">YouTube</h2>
+        <p class="lede">Uploaded as private and scheduled to go public at the publish time.</p>
+        <div class="grid">
+          <label class="f full"><span>Title override <small data-count="yt.title"></small></span><input type="text" data-bind="yt.title" placeholder="Leave blank to use the episode title"></label>
+          <label class="f full"><span>Description override <small data-count="yt.desc"></small></span><textarea data-bind="yt.desc" placeholder="Leave blank to use the episode description"></textarea></label>
+          <label class="f full"><span>Final MP4 link</span><input type="url" data-bind="yt.video" placeholder="Drive or Riverside link to the final video"></label>
+          <div class="f full"><label class="f" style="margin:0"><span>Thumbnail <small>1280 × 720 px · JPG or PNG · 2 MB max</small></span></label><div class="drop" data-img="yt.thumb"></div></div>
+          <label class="f full" style="margin-top:16px"><span>Scheduled video link <small>add after scheduling</small></span><input type="url" data-bind="yt.url" placeholder="https://youtu.be/…"></label>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="h-sp">
+        <h2 id="h-sp">Spotify</h2>
+        <p class="lede">Uploaded by hand in Spotify for Creators. Season and episode numbers stay blank. Apple Podcasts follows automatically from the RSS feed.</p>
+        <div class="grid">
+          <label class="f full"><span>Title override <small data-count="sp.title"></small></span><input type="text" data-bind="sp.title" placeholder="Leave blank to use the episode title"></label>
+          <label class="f full"><span>Description override <small data-count="sp.desc"></small></span><textarea data-bind="sp.desc" placeholder="Leave blank to use the episode description"></textarea></label>
+          <label class="f full"><span>Final MP3 link</span><input type="url" data-bind="sp.audio" placeholder="Drive or Riverside link to the final audio"></label>
+          <label class="check full"><input type="checkbox" data-bind="sp.useYt"> Use the YouTube thumbnail</label>
+          <div class="f full" id="spThumbWrap"><label class="f" style="margin:0"><span>Thumbnail</span></label><div class="drop" data-img="sp.thumb"></div></div>
+          <label class="f full"><span>Scheduled episode link <small>add after scheduling</small></span><input type="url" data-bind="sp.url" placeholder="https://open.spotify.com/episode/…"></label>
+        </div>
+      </section>
+
+      <section class="block" aria-labelledby="h-web">
+        <h2 id="h-web">Website</h2>
+        <p class="lede">8limbs stages the episode page from this plus the bios and headshots above.</p>
+        <div class="grid">
+          <div class="f full"><label class="f" style="margin:0"><span>Landscape thumbnail</span></label><div class="drop" data-img="web.landscape"></div></div>
+          <div class="f full" style="margin-top:16px"><label class="f" style="margin:0"><span>Portrait thumbnail</span></label><div class="drop" data-img="web.portrait"></div></div>
+          <label class="f full" style="margin-top:16px"><span>Article doc link <small>“Info for 8limbs” tab</small></span><input type="url" data-bind="web.article" placeholder="Google Doc link"></label>
+        </div>
+      </section>
+    </main>
+
+    <aside class="rail" aria-label="Readiness">
+      <div class="rail-card">
+        <h2>Ready to publish?</h2>
+        <div id="dests"></div>
+        <div class="rail-actions">
+          <button class="btn primary" type="button" id="exportBtn">Export episode record</button>
+          <button class="btn" type="button" id="spotifyBtn">Copy Spotify details</button>
+        </div>
+        <p class="saved" id="saved" aria-live="polite"></p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg">
+    <h2 id="dlgTitle">Episode record</h2>
+    <p class="hint" id="dlgHint" style="margin:0"></p>
+    <label class="sr" for="dlgText">Export text</label>
+    <textarea id="dlgText" readonly></textarea>
+    <div class="row">
+      <button class="btn ghost" type="button" id="dlgClose">Close</button>
+      <button class="btn primary" type="button" id="dlgCopy">Copy</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  const KEY = "evolve-episode-form-v1";
+  const uid = () => Math.random().toString(36).slice(2,9);
+  const blank = () => ({
+    ep:{number:"",slug:"",title:"",description:"",date:"",time:"08:00"},
+    yt:{title:"",desc:"",video:"",thumb:null,url:""},
+    sp:{title:"",desc:"",audio:"",useYt:true,thumb:null,url:""},
+    web:{landscape:null,portrait:null,article:""},
+    people:[
+      {id:uid(),role:"host",name:"",title:"",company:"",bio:"",headshot:null},
+      {id:uid(),role:"guest",name:"",title:"",company:"",bio:"",headshot:null}
+    ]
+  });
+  let state;
+  try{ state = JSON.parse(localStorage.getItem(KEY)) || blank(); }catch(e){ state = blank(); }
+
+  const get = p => p.split(".").reduce((o,k)=>o==null?o:o[k], state);
+  const set = (p,v) => { const ks=p.split("."); let o=state; ks.slice(0,-1).forEach(k=>o=o[k]); o[ks.at(-1)]=v; };
+  const bytes = s => new TextEncoder().encode(s||"").length;
+
+  let saveTimer;
+  function save(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=>{
+      try{ localStorage.setItem(KEY, JSON.stringify(state)); document.getElementById("saved").textContent = "Draft saved in this browser"; }
+      catch(e){ document.getElementById("saved").textContent = "Couldn’t save the draft in this browser"; }
+    },300);
+  }
+
+  /* ---------- bound fields ---------- */
+  document.querySelectorAll("[data-bind]").forEach(el=>{
+    const p = el.dataset.bind;
+    if(el.type==="checkbox"){ el.checked = !!get(p); el.addEventListener("change",()=>{set(p,el.checked);update();}); }
+    else { el.value = get(p) ?? ""; el.addEventListener("input",()=>{set(p,el.value);update();}); }
+  });
+
+  /* ---------- images ---------- */
+  const SPECS = {
+    "yt.thumb":{w:1280,h:720,max:2*1024*1024,strict:false},
+    "sp.thumb":{},
+    "web.landscape":{},
+    "web.portrait":{},
+    headshot:{w:626,h:770,strict:true}
+  };
+  function readImage(file){
+    return new Promise((res,rej)=>{
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 240/Math.max(img.width,img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+          c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+          res({name:file.name,type:file.type,size:file.size,w:img.width,h:img.height,preview:c.toDataURL("image/jpeg",.75)});
+        };
+        img.onerror = () => rej(new Error("not an image"));
+        img.src = r.result;
+      };
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+  function imgIssues(meta, spec){
+    const out = [];
+    if(!meta) return out;
+    if(!/image\/(jpeg|png)/.test(meta.type)) out.push({lvl:"bad",msg:"Use JPG or PNG"});
+    if(spec.max && meta.size > spec.max) out.push({lvl:"bad",msg:"Over 2 MB"});
+    if(spec.w && (meta.w!==spec.w || meta.h!==spec.h)) out.push({lvl:spec.strict?"bad":"warn",msg:`Is ${meta.w} × ${meta.h}, needs ${spec.w} × ${spec.h}`});
+    return out;
+  }
+  function renderDrop(el, meta, spec, onFile, onClear){
+    el.innerHTML = "";
+    if(meta){
+      const im = document.createElement("img"); im.src = meta.preview; im.alt = ""; el.appendChild(im);
+    }
+    const m = document.createElement("div"); m.className = "meta";
+    if(meta){
+      const iss = imgIssues(meta, spec);
+      m.innerHTML = `<b></b><br>${meta.w} × ${meta.h} px · ${(meta.size/1024).toFixed(0)} KB`;
+      m.querySelector("b").textContent = meta.name;
+      iss.forEach(i=>{ const s=document.createElement("span"); s.className="hint "+i.lvl; s.textContent=i.msg; m.appendChild(s); });
+      if(!iss.length){ const s=document.createElement("span"); s.className="hint"; s.style.color="var(--ok)"; s.textContent="Meets spec"; m.appendChild(s); }
+    } else {
+      m.textContent = "No image yet";
+    }
+    const inp = document.createElement("input"); inp.type="file"; inp.accept="image/png,image/jpeg";
+    inp.setAttribute("aria-label","Choose image");
+    inp.addEventListener("change", async ()=>{
+      const f = inp.files[0]; if(!f) return;
+      try{ onFile(await readImage(f)); }catch(e){ toast("That file isn’t a readable image"); }
+    });
+    m.appendChild(document.createElement("br"));
+    m.appendChild(inp);
+    if(meta){
+      const b = document.createElement("button"); b.type="button"; b.className="btn small ghost"; b.textContent="Remove"; b.style.marginLeft="8px";
+      b.addEventListener("click", onClear); m.appendChild(b);
+    }
+    el.appendChild(m);
+  }
+  function renderDrops(){
+    document.querySelectorAll("[data-img]").forEach(el=>{
+      const p = el.dataset.img;
+      renderDrop(el, get(p), SPECS[p], meta=>{set(p,meta);renderDrops();update();}, ()=>{set(p,null);renderDrops();update();});
+    });
+  }
+
+  /* ---------- people ---------- */
+  const peopleEl = document.getElementById("people");
+  function renderPeople(){
+    peopleEl.innerHTML = "";
+    state.people.forEach((p,i)=>{
+      const card = document.createElement("div"); card.className="person";
+      const guestN = state.people.slice(0,i+1).filter(x=>x.role==="guest").length;
+      card.innerHTML = `
+        <div class="person-head">
+          <h3>${p.role==="host" ? "Speaker" : "Guest " + guestN}</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select aria-label="Role" data-k="role" style="width:auto;padding:6px 10px">
+              <option value="host">Speaker / host</option><option value="guest">Guest</option>
+            </select>
+            ${state.people.length>1 ? '<button class="btn small ghost" type="button" data-remove>Remove</button>' : ""}
+          </div>
+        </div>
+        <div class="grid">
+          <label class="f full"><span>Name</span><input type="text" data-k="name" placeholder="Full name"></label>
+          <label class="f"><span>Job title</span><input type="text" data-k="title" placeholder="Head of Marketing"></label>
+          <label class="f"><span>Company</span><input type="text" data-k="company" placeholder="Company"></label>
+          <label class="f full"><span>Bio <small data-bio-count></small></span><textarea data-k="bio" placeholder="Short bio for the episode page"></textarea></label>
+          <div class="f full"><label class="f" style="margin:0"><span>Headshot <small>626 × 770 px</small></span></label><div class="drop" data-head></div></div>
+        </div>`;
+      card.querySelectorAll("[data-k]").forEach(el=>{
+        const k = el.dataset.k; el.value = p[k] ?? "";
+        el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{
+          p[k]=el.value;
+          if(k==="role") renderPeople();
+          if(k==="bio") card.querySelector("[data-bio-count]").textContent = el.value.length + " characters";
+          update();
+        });
+      });
+      card.querySelector("[data-bio-count]").textContent = (p.bio||"").length + " characters";
+      const rm = card.querySelector("[data-remove]");
+      if(rm) rm.addEventListener("click",()=>{ state.people.splice(i,1); renderPeople(); update(); });
+      renderDrop(card.querySelector("[data-head]"), p.headshot, SPECS.headshot,
+        meta=>{p.headshot=meta;renderPeople();update();}, ()=>{p.headshot=null;renderPeople();update();});
+      peopleEl.appendChild(card);
+    });
+  }
+  document.getElementById("addGuest").addEventListener("click",()=>{
+    state.people.push({id:uid(),role:"guest",name:"",title:"",company:"",bio:"",headshot:null});
+    renderPeople(); update();
+    const cards = peopleEl.querySelectorAll(".person"); cards[cards.length-1].querySelector('[data-k="name"]').focus();
+  });
+
+  /* ---------- derived values ---------- */
+  const ytTitle = () => (state.yt.title || state.ep.title).trim();
+  const ytDesc  = () => state.yt.desc || state.ep.description;
+  const spTitle = () => (state.sp.title || state.ep.title).trim();
+  const spDesc  = () => state.sp.desc || state.ep.description;
+  const spThumb = () => state.sp.useYt ? state.yt.thumb : state.sp.thumb;
+  function nyToUTC(date,time){
+    if(!date||!time) return null;
+    const [y,m,d] = date.split("-").map(Number), [h,mi] = time.split(":").map(Number);
+    const guess = Date.UTC(y,m-1,d,h,mi);
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).formatToParts(new Date(guess)).map(p=>[p.type,p.value]));
+    const asUTC = Date.UTC(+parts.year,+parts.month-1,+parts.day,+parts.hour,+parts.minute);
+    return new Date(guess - (asUTC-guess)).toISOString();
+  }
+
+  /* ---------- checks ---------- */
+  function dateCheck(){
+    const {date,time} = state.ep;
+    if(!date||!time) return {ok:false,msg:"Pick a date and time"};
+    const [y,m,d]=date.split("-").map(Number); const day = new Date(y,m-1,d).getDay();
+    const [h,mi]=time.split(":").map(Number); const mins=h*60+mi;
+    if(day!==5) return {ok:true,warn:true,msg:"Not a Friday. The usual slot is Friday, 8–10am Eastern."};
+    if(mins<480||mins>600) return {ok:true,warn:true,msg:"Outside the usual 8–10am Eastern slot."};
+    return {ok:true,msg:`Goes live ${new Date(nyToUTC(date,time)).toUTCString().replace("GMT","UTC")}`};
+  }
+  const noAngle = s => !/[<>]/.test(s);
+  function checks(){
+    const dc = dateCheck();
+    const yt = [
+      {label:"Title, 100 characters max, no < or >", ok:!!ytTitle() && ytTitle().length<=100 && noAngle(ytTitle())},
+      {label:"Description, 5,000 bytes max, no < or >", ok:!!ytDesc().trim() && bytes(ytDesc())<=5000 && noAngle(ytDesc())},
+      {label:"Publish date and time", ok:dc.ok, warn:dc.warn},
+      {label:"Final MP4 link", ok:!!state.yt.video.trim()},
+      {label:"Thumbnail, JPG or PNG, 2 MB max", ok:!!state.yt.thumb && !imgIssues(state.yt.thumb,SPECS["yt.thumb"]).some(i=>i.lvl==="bad"), warn:!!state.yt.thumb && imgIssues(state.yt.thumb,SPECS["yt.thumb"]).some(i=>i.lvl==="warn")}
+    ];
+    const sp = [
+      {label:"Title", ok:!!spTitle()},
+      {label:"Description", ok:!!spDesc().trim()},
+      {label:"Publish date and time", ok:dc.ok, warn:dc.warn},
+      {label:"Final MP3 link", ok:!!state.sp.audio.trim()},
+      {label:"Thumbnail", ok:!!spThumb()}
+    ];
+    const hosts = state.people.filter(p=>p.role==="host"), guests = state.people.filter(p=>p.role==="guest");
+    const web = [
+      {label:"Speaker named with bio", ok:hosts.length>0 && hosts.every(p=>p.name.trim()&&p.bio.trim())},
+      {label:"Speaker headshot at 626 × 770", ok:hosts.length>0 && hosts.every(p=>p.headshot && !imgIssues(p.headshot,SPECS.headshot).length)},
+      {label:guests.length>1?`All ${guests.length} guests named with bios`:"Guest named with bio", ok:guests.length>0 && guests.every(p=>p.name.trim()&&p.bio.trim())},
+      {label:guests.length>1?"All guest headshots at 626 × 770":"Guest headshot at 626 × 770", ok:guests.length>0 && guests.every(p=>p.headshot && !imgIssues(p.headshot,SPECS.headshot).length)},
+      {label:"Landscape thumbnail", ok:!!state.web.landscape},
+      {label:"Portrait thumbnail", ok:!!state.web.portrait}
+    ];
+    return {dc, groups:[["YouTube",yt],["Spotify",sp],["Website",web]]};
+  }
+
+  /* ---------- render ---------- */
+  function counts(){
+    const set1 = (p, val, max, unit) => {
+      const el = document.querySelector(`[data-count="${p}"]`); if(!el) return;
+      const n = unit==="bytes" ? bytes(val) : val.length;
+      el.textContent = max ? `${n.toLocaleString()} / ${max.toLocaleString()}${unit==="bytes"?" bytes":""}` : `${n.toLocaleString()} characters`;
+      el.style.color = max && n>max ? "var(--bad)" : "";
+    };
+    set1("ep.title", state.ep.title);
+    set1("ep.description", state.ep.description);
+    set1("yt.title", ytTitle(), 100);
+    set1("yt.desc", ytDesc(), 5000, "bytes");
+    set1("sp.title", spTitle());
+    set1("sp.desc", spDesc());
+  }
+  function update(){
+    const {dc, groups} = checks();
+    const hint = document.getElementById("dateHint");
+    hint.textContent = dc.msg; hint.className = "hint full" + (dc.warn ? " warn" : dc.ok ? "" : "");
+    document.getElementById("spThumbWrap").style.display = state.sp.useYt ? "none" : "";
+    counts();
+    const d = document.getElementById("dests"); d.innerHTML = "";
+    groups.forEach(([name,items])=>{
+      const done = items.filter(i=>i.ok).length;
+      const w = document.createElement("div"); w.className="dest";
+      w.innerHTML = `<div class="dest-head"><h3>${name}</h3><span class="count">${done} of ${items.length}</span></div>
+        <div class="meter"><i style="width:${Math.round(done/items.length*100)}%"></i></div><ul></ul>`;
+      const ul = w.querySelector("ul");
+      items.forEach(i=>{ const li=document.createElement("li"); li.className = i.ok ? (i.warn?"warn":"ok") : ""; li.textContent=i.label; ul.appendChild(li); });
+      d.appendChild(w);
+    });
+    save();
+  }
+
+  /* ---------- export ---------- */
+  const imgOut = m => m ? {file:m.name, width:m.w, height:m.h, bytes:m.size} : null;
+  function record(){
+    return {
+      episode_number: state.ep.number ? Number(state.ep.number) : null,
+      slug: state.ep.slug, title: state.ep.title, description: state.ep.description,
+      publish_at_local: state.ep.date && state.ep.time ? `${state.ep.date}T${state.ep.time}:00` : null,
+      timezone: "America/New_York",
+      publish_at_utc: nyToUTC(state.ep.date, state.ep.time),
+      people: state.people.map(p=>({role:p.role,name:p.name,title:p.title,company:p.company,bio:p.bio,headshot:imgOut(p.headshot)})),
+      youtube: {title:ytTitle(), description:ytDesc(), video_link:state.yt.video, thumbnail:imgOut(state.yt.thumb), scheduled_url:state.yt.url||null},
+      spotify: {title:spTitle(), description:spDesc(), audio_link:state.sp.audio, thumbnail:state.sp.useYt?"same as YouTube":imgOut(state.sp.thumb), scheduled_url:state.sp.url||null},
+      website: {thumbnail_landscape:imgOut(state.web.landscape), thumbnail_portrait:imgOut(state.web.portrait), article_doc:state.web.article||null}
+    };
+  }
+  const dlg = document.getElementById("dlg");
+  function openDlg(title, hint, text){
+    document.getElementById("dlgTitle").textContent = title;
+    document.getElementById("dlgHint").textContent = hint;
+    document.getElementById("dlgText").value = text;
+    if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
+  }
+  document.getElementById("exportBtn").addEventListener("click",()=>{
+    const missing = checks().groups.flatMap(([n,its])=>its.filter(i=>!i.ok).map(i=>`${n}: ${i.label}`));
+    openDlg("Episode record",
+      missing.length ? `${missing.length} item${missing.length>1?"s":""} still missing. Image files are listed by name; send the files themselves separately.` : "Everything checks out. Image files are listed by name; send the files themselves separately.",
+      JSON.stringify(record(),null,2));
+  });
+  document.getElementById("spotifyBtn").addEventListener("click",()=>{
+    const r = record();
+    const when = state.ep.date && state.ep.time ? `${state.ep.date} at ${state.ep.time} New York time` : "(no date set)";
+    openDlg("Spotify details","Paste these into Spotify for Creators. Leave season and episode number blank.",
+      `Title:\n${r.spotify.title}\n\nDescription:\n${r.spotify.description}\n\nPublish:\n${when}\n\nAudio:\n${r.spotify.audio_link}\n\nThumbnail:\n${state.sp.useYt ? (state.yt.thumb?.name || "YouTube thumbnail") : (state.sp.thumb?.name || "(none)")}`);
+  });
+  document.getElementById("dlgClose").addEventListener("click",()=>dlg.close ? dlg.close() : dlg.removeAttribute("open"));
+  document.getElementById("dlgCopy").addEventListener("click", async ()=>{
+    const ta = document.getElementById("dlgText");
+    try{ await navigator.clipboard.writeText(ta.value); toast("Copied"); }
+    catch(e){ ta.focus(); ta.select(); try{ document.execCommand("copy"); toast("Copied"); }catch(_){ toast("Text selected. Press Ctrl+C or Cmd+C to copy."); } }
+  });
+
+  document.getElementById("newEp").addEventListener("click",()=>{
+    if(!confirm("Clear this form and start a new episode? The current draft will be removed.")) return;
+    state = blank();
+    document.querySelectorAll("[data-bind]").forEach(el=>{ const v=get(el.dataset.bind); if(el.type==="checkbox") el.checked=!!v; else el.value=v??""; });
+    renderPeople(); renderDrops(); update(); toast("New episode started");
+  });
+
+  let tt;
+  function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),1800); }
+
+  renderPeople(); renderDrops(); update();
+  document.getElementById("saved").textContent = "";
+})();
+</script>
+</body>
+</html>

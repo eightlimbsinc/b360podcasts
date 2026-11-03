@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Access: signed-in Google users whose lowercase email has a document in
+// `allowlist/{email}`. Add or remove people in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function allowed() { return signedIn() && exists(/databases/$(database)/documents/allowlist/$(email())); }
+
+    match /allowlist/{entry} {
+      // A user may check only their own entry. Managed in the console, never from the app.
+      allow read: if signedIn() && entry == email();
+      allow write: if false;
+    }
+
+    match /episodes/{episodeId} {
+      allow read: if allowed();
+
+      // New episodes always start as drafts with no approvals.
+      allow create: if allowed()
+        && request.resource.data.status == 'draft'
+        && request.resource.data.approvals.size() == 0
+        && request.resource.data.created_by == email()
+        && request.resource.data.updated_by == email();
+
+      // The browser can't change status or approvals. Approval (phase 2) and
+      // publishing (phases 3–5) will get their own controlled paths.
+      allow update: if allowed()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'approvals', 'created_at', 'created_by'])
+        && request.resource.data.updated_by == email();
+
+      allow delete: if false;
+
+      // Append-only audit log.
+      match /audit/{entryId} {
+        allow read: if allowed();
+        allow create: if allowed() && request.resource.data.by == email();
+        allow update, delete: if false;
+      }
+    }
+  }
+}

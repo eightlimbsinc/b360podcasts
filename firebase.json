@@ -6,6 +6,18 @@
   "storage": {
     "rules": "storage.rules"
   },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ],
+      "ignore": [
+        "node_modules"
+      ]
+    }
+  ],
   "emulators": {
     "auth": {
       "port": 9099,
@@ -32,6 +44,10 @@
     "logging": {
       "host": "127.0.0.1",
       "port": 4500
+    },
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 5001
     }
   }
 }

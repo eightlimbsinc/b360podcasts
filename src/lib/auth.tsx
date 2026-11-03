@@ -3,6 +3,7 @@
 import { GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut as fbSignOut, type User } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { ApprovalGroup } from "./types";
 import { auth, db, firebaseConfigured, googleProvider, useEmulators } from "./firebase/client";
 
 type AuthState =
@@ -10,7 +11,7 @@ type AuthState =
   | { status: "loading" }
   | { status: "signed_out"; error?: string }
   | { status: "denied"; user: User }
-  | { status: "allowed"; user: User; email: string };
+  | { status: "allowed"; user: User; email: string; name: string; approvalGroup: ApprovalGroup | null };
 
 interface AuthApi {
   state: AuthState;
@@ -37,7 +38,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!email || !user.emailVerified) return setState({ status: "denied", user });
       try {
         const snap = await getDoc(doc(db(), "allowlist", email));
-        setState(snap.exists() ? { status: "allowed", user, email } : { status: "denied", user });
+        if (!snap.exists()) return setState({ status: "denied", user });
+        const d = snap.data();
+        const approvalGroup = d.approval_group === "content" || d.approval_group === "final" ? d.approval_group : null;
+        setState({ status: "allowed", user, email, name: d.name || user.displayName || email, approvalGroup });
       } catch {
         // Rules deny reading another email's entry; treat any failure as not allowed.
         setState({ status: "denied", user });

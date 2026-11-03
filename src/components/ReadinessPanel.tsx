@@ -3,8 +3,7 @@ import type { Readiness } from "@/lib/validation";
 
 export function ReadinessPanel({ readiness, children }: { readiness: Readiness; children?: ReactNode }) {
   return (
-    <aside className="rail" aria-label="Readiness">
-      <div className="rail-card">
+    <section className="rail-card" aria-label="Readiness">
         <h2>{readiness.ready ? "Ready for review" : "Ready to publish?"}</h2>
         {readiness.groups.map((g) => {
           const done = g.checks.filter((c) => c.ok).length;
@@ -30,8 +29,7 @@ export function ReadinessPanel({ readiness, children }: { readiness: Readiness; 
             </div>
           );
         })}
-        <div className="rail-actions">{children}</div>
-      </div>
-    </aside>
+        {children && <div className="rail-actions">{children}</div>}
+    </section>
   );
 }

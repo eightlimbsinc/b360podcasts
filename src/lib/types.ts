@@ -30,10 +30,23 @@ export interface Person {
   headshot: ImageRef | null;
 }
 
+/** Approval needs one sign-off from each group (see src/lib/approval.ts). */
+export type ApprovalGroup = "content" | "final";
+
 export interface Approval {
   name: string;
   email: string;
+  group: ApprovalGroup;
   approved_at: string;
+  /** Hash of the approved content; publishing checks it still matches. */
+  content_hash: string;
+}
+
+export interface ChangeRequest {
+  name: string;
+  email: string;
+  note: string;
+  at: string;
 }
 
 export interface Episode {
@@ -72,6 +85,10 @@ export interface Episode {
     page_url: string | null;
   };
   approvals: Approval[];
+  /** Hash of the content when it was sent for review. */
+  review_hash: string | null;
+  /** Latest "request changes" from an approver; cleared on resubmit. */
+  changes_requested: ChangeRequest | null;
 }
 
 /** Stored episode with Firestore bookkeeping fields. */
@@ -123,6 +140,8 @@ export function blankEpisode(): Episode {
       page_url: null,
     },
     approvals: [],
+    review_hash: null,
+    changes_requested: null,
   };
 }
 

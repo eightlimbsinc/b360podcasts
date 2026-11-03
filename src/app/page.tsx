@@ -29,7 +29,7 @@ export default function Home() {
           {items.map((e) => {
             const { date, time } = splitLocal(e.publish_at_local);
             return (
-              <Link className="row" key={e.id} href={`/episodes/${e.id}`}>
+              <Link className="row" key={e.id} href={e.status === "draft" ? `/episodes/${e.id}` : `/episodes/${e.id}/review`}>
                 <span className="num">{e.episode_number ?? "—"}</span>
                 <span>
                   <span className="t">{e.title || "Untitled episode"}</span>

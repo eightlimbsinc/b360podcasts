@@ -17,17 +17,26 @@ service cloud.firestore {
     match /episodes/{episodeId} {
       allow read: if allowed();
 
+      // Status, approvals and review fields are written only by the
+      // episodeWorkflow Cloud Function (Admin SDK, which bypasses these rules).
+      function workflowFields() {
+        return ['status', 'approvals', 'review_hash', 'changes_requested', 'status_changed_at', 'status_changed_by'];
+      }
+
       // New episodes always start as drafts with no approvals.
       allow create: if allowed()
         && request.resource.data.status == 'draft'
         && request.resource.data.approvals.size() == 0
+        && request.resource.data.get('review_hash', null) == null
+        && request.resource.data.get('changes_requested', null) == null
         && request.resource.data.created_by == email()
         && request.resource.data.updated_by == email();
 
-      // The browser can't change status or approvals. Approval (phase 2) and
-      // publishing (phases 3–5) will get their own controlled paths.
+      // Content can be edited only while the episode is a draft. Once it's sent
+      // for review it's locked; "Back to draft" unlocks it and clears approvals.
       allow update: if allowed()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'approvals', 'created_at', 'created_by'])
+        && resource.data.status == 'draft'
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(workflowFields().concat(['created_at', 'created_by']))
         && request.resource.data.updated_by == email();
 
       allow delete: if false;

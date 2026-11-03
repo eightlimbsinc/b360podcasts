@@ -4,6 +4,8 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, GoogleAuthProvider } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
+import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
+import { FUNCTIONS_REGION } from "../config";
 
 const config = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -35,6 +37,7 @@ function firebaseApp() {
       connectAuthEmulator(getAuth(app), "http://127.0.0.1:9099", { disableWarnings: true });
       connectFirestoreEmulator(getFirestore(app), "127.0.0.1", 8080);
       connectStorageEmulator(getStorage(app), "127.0.0.1", 9199);
+      connectFunctionsEmulator(getFunctions(app, FUNCTIONS_REGION), "127.0.0.1", 5001);
     }
   }
   return app;
@@ -43,6 +46,7 @@ function firebaseApp() {
 export const auth = () => getAuth(firebaseApp());
 export const db = () => getFirestore(firebaseApp());
 export const storage = () => getStorage(firebaseApp());
+export const functions = () => getFunctions(firebaseApp(), FUNCTIONS_REGION);
 
 export const googleProvider = () => {
   const p = new GoogleAuthProvider();

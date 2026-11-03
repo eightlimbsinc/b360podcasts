@@ -14,7 +14,8 @@ import {
   type Timestamp,
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { db, storage } from "./firebase/client";
+import { httpsCallable } from "firebase/functions";
+import { db, functions, storage } from "./firebase/client";
 import { blankEpisode, type Episode, type EpisodeDoc, type ImageRef } from "./types";
 import { ALLOWED_IMAGE_TYPES } from "./validation";
 
@@ -60,9 +61,12 @@ export function watchEpisodes(onData: (items: EpisodeListItem[]) => void, onErro
 /** Load an episode, filling any fields missing from older records with defaults. */
 export async function loadEpisode(id: string): Promise<EpisodeDoc | null> {
   const snap = await getDoc(doc(db(), EPISODES, id));
-  if (!snap.exists()) return null;
+  return snap.exists() ? normalize(snap.id, snap.data()) : null;
+}
+
+function normalize(id: string, data: Record<string, unknown>): EpisodeDoc {
   const base = blankEpisode();
-  const x = snap.data() as Partial<Episode> & Record<string, unknown>;
+  const x = data as Partial<Episode> & Record<string, unknown>;
   return {
     ...base,
     ...x,
@@ -71,21 +75,25 @@ export async function loadEpisode(id: string): Promise<EpisodeDoc | null> {
     website: { ...base.website, ...x.website },
     people: x.people ?? base.people,
     approvals: x.approvals ?? [],
-    id: snap.id,
+    review_hash: x.review_hash ?? null,
+    changes_requested: x.changes_requested ?? null,
+    id,
   } as EpisodeDoc;
 }
 
-function episodeFields(ep: Episode): Episode {
-  // Keep only model fields; strip bookkeeping.
-  const { episode_number, slug, title, description, publish_at_local, timezone, status, people, youtube, spotify, website, approvals } = ep;
-  return { episode_number, slug, title, description, publish_at_local, timezone, status, people, youtube, spotify, website, approvals };
+/** Fields the browser may write. Workflow fields (status, approvals, review) are set only by Cloud Functions. */
+function editableFields(ep: Episode) {
+  const { episode_number, slug, title, description, publish_at_local, timezone, people, youtube, spotify, website } = ep;
+  return { episode_number, slug, title, description, publish_at_local, timezone, people, youtube, spotify, website };
 }
 
 export async function createEpisode(id: string, ep: Episode, by: string) {
   await setDoc(doc(db(), EPISODES, id), {
-    ...episodeFields(ep),
+    ...editableFields(ep),
     status: "draft",
     approvals: [],
+    review_hash: null,
+    changes_requested: null,
     created_at: serverTimestamp(),
     created_by: by,
     updated_at: serverTimestamp(),
@@ -95,9 +103,53 @@ export async function createEpisode(id: string, ep: Episode, by: string) {
 }
 
 export async function saveEpisode(id: string, ep: Episode, by: string) {
-  // Status and approvals are not written from the form; later phases own them.
-  const { status: _s, approvals: _a, ...fields } = episodeFields(ep);
-  await updateDoc(doc(db(), EPISODES, id), { ...fields, updated_at: serverTimestamp(), updated_by: by });
+  await updateDoc(doc(db(), EPISODES, id), { ...editableFields(ep), updated_at: serverTimestamp(), updated_by: by });
+}
+
+/** Live updates for one episode (status changes made by other people or by Cloud Functions). */
+export function watchEpisode(id: string, onData: (ep: EpisodeDoc | null) => void, onError: (e: Error) => void) {
+  return onSnapshot(doc(db(), EPISODES, id), (snap) => onData(snap.exists() ? normalize(snap.id, snap.data()) : null), onError);
+}
+
+export interface AuditEntry {
+  id: string;
+  at: Date | null;
+  by: string;
+  action: string;
+  result: string;
+  detail: Record<string, unknown>;
+}
+
+export function watchAudit(id: string, onData: (items: AuditEntry[]) => void, onError: (e: Error) => void) {
+  const q = query(collection(db(), EPISODES, id, "audit"), orderBy("at", "desc"));
+  return onSnapshot(
+    q,
+    (snap) =>
+      onData(
+        snap.docs.map((d) => {
+          const x = d.data();
+          return { id: d.id, at: (x.at as Timestamp | undefined)?.toDate() ?? null, by: x.by ?? "", action: x.action ?? "", result: x.result ?? "", detail: x.detail ?? {} };
+        }),
+      ),
+    onError,
+  );
+}
+
+/* ---------- workflow (Cloud Functions) ---------- */
+
+export type WorkflowAction = "submit" | "approve" | "request_changes" | "return_to_draft";
+
+export class WorkflowError extends Error {}
+
+/** Run a status change on the server. Throws WorkflowError with a readable message. */
+export async function runWorkflow(episodeId: string, action: WorkflowAction, note?: string): Promise<void> {
+  try {
+    await httpsCallable(functions(), "episodeWorkflow")(note === undefined ? { episodeId, action } : { episodeId, action, note });
+  } catch (e) {
+    const err = e as { code?: string; message?: string };
+    const msg = err.code && err.code !== "functions/internal" ? err.message : null;
+    throw new WorkflowError(msg || "That didn't go through. Check your connection and try again.");
+  }
 }
 
 export async function writeAudit(episodeId: string, by: string, action: string, result: "ok" | "error", detail: Record<string, unknown> = {}) {

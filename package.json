@@ -10,8 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "firebase emulators:exec --only firestore,storage --project demo-evolve \"vitest run -c vitest.rules.config.mts\"",
-    "emulators": "firebase emulators:start --project demo-evolve",
-    "seed:emulator": "node scripts/seed-emulator.mjs"
+    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-evolve",
+    "seed:emulator": "node scripts/seed-emulator.mjs",
+    "build:functions": "npm --prefix functions run build"
   },
   "dependencies": {
     "firebase": "^13.2.0",

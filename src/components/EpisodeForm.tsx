@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
-import { createEpisode, saveEpisode } from "@/lib/episodes";
+import { createEpisode, saveEpisode, watchEpisode } from "@/lib/episodes";
 import { composeLocal, nyLocalToUtc, splitLocal } from "@/lib/time";
 import {
   blankPerson,
@@ -18,6 +18,7 @@ import { readiness, slugify, slugIssue, utf8Bytes, YT_DESCRIPTION_MAX_BYTES, YT_
 import { ImageField } from "./ImageField";
 import { ReadinessPanel } from "./ReadinessPanel";
 import { StatusChip } from "./StatusChip";
+import { WorkflowPanel } from "./WorkflowPanel";
 
 type SaveState = "idle" | "pending" | "saving" | "saved" | "error";
 const AUTOSAVE_MS = 1000;
@@ -54,39 +55,56 @@ export function EpisodeForm({ initial, isNew: initiallyNew }: { initial: Episode
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [dialog, setDialog] = useState<string | null>(null);
 
-  // Autosave plumbing: always save the latest state, never two writes at once.
+  // Workflow fields come live from Firestore (the Cloud Function writes them).
+  const [wf, setWf] = useState<Pick<EpisodeDoc, "status" | "approvals" | "changes_requested" | "review_hash">>({
+    status: initial.status,
+    approvals: initial.approvals,
+    changes_requested: initial.changes_requested,
+    review_hash: initial.review_hash,
+  });
+  const locked = wf.status !== "draft";
+
+  // Autosave plumbing: saves run one after another, each writing the latest state.
   const latest = useRef(ep);
   const isNew = useRef(initiallyNew);
-  const inFlight = useRef(false);
-  const again = useRef(false);
+  const chain = useRef<Promise<boolean>>(Promise.resolve(true));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const dirty = useRef(false);
 
-  const flush = useCallback(async () => {
-    if (inFlight.current) {
-      again.current = true;
-      return;
-    }
-    inFlight.current = true;
-    setSaveState("saving");
-    try {
-      if (isNew.current) {
-        await createEpisode(id, latest.current, by);
-        isNew.current = false;
-        router.replace(`/episodes/${id}`);
-      } else {
-        await saveEpisode(id, latest.current, by);
+  const flush = useCallback((): Promise<boolean> => {
+    clearTimeout(timer.current);
+    chain.current = chain.current.then(async () => {
+      if (!dirty.current) return true;
+      dirty.current = false;
+      setSaveState("saving");
+      try {
+        if (isNew.current) {
+          await createEpisode(id, latest.current, by);
+          isNew.current = false;
+          router.replace(`/episodes/${id}`);
+        } else {
+          await saveEpisode(id, latest.current, by);
+        }
+        setSaveState(dirty.current ? "pending" : "saved");
+        return true;
+      } catch {
+        dirty.current = true;
+        setSaveState("error");
+        return false;
       }
-      setSaveState(again.current ? "pending" : "saved");
-    } catch {
-      setSaveState("error");
-    } finally {
-      inFlight.current = false;
-      if (again.current) {
-        again.current = false;
-        void flush();
-      }
-    }
+    });
+    return chain.current;
   }, [by, id, router]);
+
+  useEffect(() => {
+    // Nothing to watch until the first save creates the record; the page then re-renders with isNew=false.
+    if (initiallyNew) return;
+    return watchEpisode(
+      id,
+      (doc) => doc && setWf({ status: doc.status, approvals: doc.approvals, changes_requested: doc.changes_requested, review_hash: doc.review_hash }),
+      () => undefined,
+    );
+  }, [id, initiallyNew]);
 
   const update = useCallback(
     (mut: (d: Episode) => void) => {
@@ -96,6 +114,7 @@ export function EpisodeForm({ initial, isNew: initiallyNew }: { initial: Episode
         latest.current = next;
         return next;
       });
+      dirty.current = true;
       setSaveState("pending");
       clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(), AUTOSAVE_MS);
@@ -142,7 +161,8 @@ export function EpisodeForm({ initial, isNew: initiallyNew }: { initial: Episode
       publish_at_local: ep.publish_at_local,
       timezone: ep.timezone,
       publish_at_utc: nyLocalToUtc(ep.publish_at_local),
-      status: ep.status,
+      status: wf.status,
+      approvals: wf.approvals,
       people: ep.people.map(({ id: _id, ...p }) => p),
       youtube: { ...ep.youtube, title: yTitle, description: yDesc },
       spotify: { ...ep.spotify, title: spTitle(ep), description: spDescription(ep) },
@@ -156,15 +176,21 @@ export function EpisodeForm({ initial, isNew: initiallyNew }: { initial: Episode
       <header className="top">
         <div>
           <p style={{ margin: "0 0 8px" }}>
-            <StatusChip status={ep.status} />
+            <StatusChip status={wf.status} />
           </p>
           <h1>{ep.title || "New episode"}</h1>
           <p>Fill this in once per episode. Changes save automatically.</p>
         </div>
       </header>
 
+      {wf.status === "in_review" && (
+        <p className="banner warn" role="status">Sent for review. Editing is locked while Blend approves. Use &ldquo;Back to draft to edit&rdquo; if something needs fixing.</p>
+      )}
+      {wf.status === "approved" && <p className="banner ok" role="status">Approved. Editing is locked; going back to draft clears the approvals.</p>}
+
       <div className="layout">
         <main>
+          <fieldset className="lock" disabled={locked}>
           <section className="block" aria-labelledby="h-ep">
             <h2 id="h-ep">Episode</h2>
             <p className="lede">Shared details. YouTube and Spotify use these unless you override them below.</p>
@@ -390,16 +416,31 @@ export function EpisodeForm({ initial, isNew: initiallyNew }: { initial: Episode
               </Field>
             </div>
           </section>
+          </fieldset>
         </main>
 
-        <ReadinessPanel readiness={r}>
-          <button className="btn primary" type="button" onClick={exportRecord}>
-            View episode record
-          </button>
-          <p className={`saved${saveState === "error" ? " bad" : ""}`} aria-live="polite">
-            {saveLabel[saveState]}
-          </p>
-        </ReadinessPanel>
+        <aside className="rail" aria-label="Readiness and approval">
+          <ReadinessPanel readiness={r}>
+            <button className="btn" type="button" onClick={exportRecord}>
+              View episode record
+            </button>
+            <p className={`saved${saveState === "error" ? " bad" : ""}`} aria-live="polite">
+              {saveLabel[saveState]}
+            </p>
+          </ReadinessPanel>
+          {!isNew.current && (
+            <WorkflowPanel
+              ep={{ ...initial, ...ep, ...wf, id }}
+              view="edit"
+              ready={r.ready}
+              beforeAction={async () => {
+                const ok = await flush();
+                if (!ok) alert("Couldn't save your latest changes. Check your connection and try again.");
+                return ok;
+              }}
+            />
+          )}
+        </aside>
       </div>
 
       {dialog !== null && <RecordDialog text={dialog} onClose={() => setDialog(null)} />}

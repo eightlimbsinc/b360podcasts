@@ -157,3 +157,45 @@ dialog::backdrop { background: rgba(3, 31, 56, 0.55); }
 
 @media (prefers-reduced-motion: reduce) { .meter i { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- approval workflow ---------- */
+aside.rail { display: grid; gap: 16px; }
+.rail-hint { font-size: 12.5px; opacity: 0.8; margin: 0; }
+.rail-error { font-size: 13px; margin: 12px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--chip-bad); color: var(--ink); }
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 0; margin: 0 0 14px; font-size: 12px; }
+.steps li { padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--rail-ink) 30%, transparent); opacity: 0.6; }
+.steps li.done { opacity: 0.8; }
+.steps li.current { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); opacity: 1; font-weight: 600; }
+.signoffs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.signoffs li { display: flex; gap: 10px; font-size: 13px; }
+.signoffs li::before { content: ""; flex: 0 0 10px; height: 10px; border-radius: 50%; margin-top: 5px; border: 1.5px solid color-mix(in srgb, var(--rail-ink) 50%, transparent); }
+.signoffs li.ok::before { background: var(--accent); border-color: var(--accent); }
+.signoffs b { font-weight: 600; display: block; }
+.signoffs small { opacity: 0.8; }
+.note { background: var(--chip-warn); color: var(--ink); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px; }
+.note .when { display: block; font-size: 12px; opacity: 0.75; }
+.note p { margin: 6px 0 0; white-space: pre-wrap; }
+.note-form textarea { background: var(--surface); color: var(--ink); }
+.note-form .lbl { color: inherit; }
+fieldset.lock { border: 0; padding: 0; margin: 0; min-width: 0; }
+.banner { border-radius: 12px; padding: 12px 16px; margin-bottom: 22px; font-size: 14px; background: var(--chip-info); }
+.banner.warn { background: var(--chip-warn); }
+.banner.ok { background: var(--chip-ok); }
+
+/* ---------- sign-off page ---------- */
+.kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 16px; margin: 0 0 16px; font-size: 14px; }
+@media (max-width: 620px) { .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .kv dd { margin-bottom: 10px; } }
+.kv dt { color: var(--muted); font-size: 13px; }
+.kv dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 16px; }
+.thumbs figure { margin: 0; font-size: 12px; color: var(--muted); }
+.thumbs img { display: block; max-height: 140px; max-width: 100%; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 4px; }
+.people-review { display: grid; gap: 14px; margin-bottom: 16px; }
+.person-review { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.person-review img { width: 96px; border-radius: 6px; }
+.person-review h3 { font-size: 15px; margin-bottom: 2px; }
+.person-review p { margin: 6px 0 0; font-size: 14px; white-space: pre-wrap; }
+.audit { list-style: none; padding: 0; margin: 0 0 16px; font-size: 13px; }
+.audit li { padding: 8px 0; border-top: 1px solid var(--line); display: grid; gap: 2px; }
+.audit li:first-child { border-top: 0; }
+.audit .bad { color: var(--bad); }

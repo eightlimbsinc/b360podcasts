@@ -24,11 +24,12 @@ Internal tool for 8limbs to publish episodes of **Evolve**, Blend360's podcast, 
 - **Spotify for Creators has no public upload API.** Do not attempt browser automation. Build a “Spotify packet” screen (copy buttons, file downloads, date) and a field to paste back the scheduled link.
 - **Apple Podcasts:** no integration; it syncs from Spotify's RSS feed.
 - **Multiple guests:** people are a list with a `role` (`host` | `guest`); never assume exactly one guest.
+- **Speaker isn't always the host:** the `host` role means the Blend-side speaker, who is sometimes a Blend SME rather than the regular host. Label it "Speaker" in the UI and on the website.
 - **Website pages publish as drafts first.** Going live and swapping scheduled links for live links are separate, explicit steps.
 - Every publish action writes to an audit log: who, what, when, result, platform IDs/URLs.
 
-## Website CMS — not yet confirmed
-Ask the user which CMS hosts the Evolve episode pages before building this part. Build behind an adapter interface so the CMS is swappable:
+## Website CMS — Webflow (confirmed)
+The Evolve episode pages are on **Webflow**, and 8limbs has API credentials. The Webflow API token goes in Secret Manager like the other secrets, never in the repo, chat or browser. Still build behind an adapter interface so the CMS is swappable:
 
 ```ts
 interface WebsiteAdapter {
@@ -37,7 +38,7 @@ interface WebsiteAdapter {
   publish(itemId: string): Promise<{ liveUrl: string }>;
 }
 ```
-If it's Webflow, use the Webflow Data API v2 (CMS collection items, draft then publish). If it's WordPress, use the REST API. Ask before guessing collection or field names.
+Use the Webflow Data API v2 (CMS collection items, draft then publish). Ask before guessing collection or field names, and check whether the template supports more than one guest.
 
 ## Brand (for UI)
 - Colors: navy `#031F38`, neon turquoise `#22E8EB`, off-white `#F2F1EC`, dark gray, washed blue.

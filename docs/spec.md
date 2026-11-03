@@ -82,10 +82,14 @@ OAuth 2.0, scope `https://www.googleapis.com/auth/youtube.upload` (plus `youtube
 | Wrong data on a live page | Website stays draft until approval; separate publish step |
 | Token expiry | Alert on failure; manual SOP steps remain the fallback |
 
+## Answered
+- **CMS:** Webflow; 8limbs has API credentials.
+- **Speaker:** not always the host; sometimes another Blend person (SME).
+- **YouTube / Google Cloud:** Blend gave 8limbs access; 8limbs signs in with Blend's account for the one-time OAuth connect.
+
 ## Open questions
-- Which CMS hosts the Evolve site, and does 8limbs have API access?
-- Does the site template support multiple guests?
+- Allowlist emails (Emma, Mel, Caroline, 8limbs staff): to be provided.
+- Does the Webflow template support multiple guests? (Check the collection schema.)
 - Website thumbnail pixel sizes?
-- Is "Speaker" always the host, or sometimes an internal Blend SME?
-- Who owns the Google Cloud project and signs in as YouTube channel owner?
+- Is the YouTube channel verified (needed for custom thumbnails)?
 - Where do final MP4s live today and how large are they?

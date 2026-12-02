@@ -24,9 +24,11 @@ const check = (e: Episode, group: string, label: RegExp) =>
   readiness(e).groups.find((g) => g.name === group)!.checks.find((c) => label.test(c.label))!;
 
 describe("imageIssues", () => {
-  it("headshot dimensions are strict", () => {
+  it("headshots accept any size but must be JPG or PNG", () => {
     expect(imageIssues(img(626, 770), IMAGE_SPECS.headshot)).toEqual([]);
-    expect(imageIssues(img(625, 770), IMAGE_SPECS.headshot)).toEqual([{ level: "bad", message: "Is 625 × 770, needs 626 × 770" }]);
+    expect(imageIssues(img(600, 800), IMAGE_SPECS.headshot)).toEqual([]);
+    expect(imageIssues(img(3000, 2000), IMAGE_SPECS.headshot)).toEqual([]);
+    expect(imageIssues(img(626, 770, { type: "image/webp" }), IMAGE_SPECS.headshot)).toEqual([{ level: "bad", message: "Use JPG or PNG" }]);
   });
   it("YouTube thumbnail dimensions only warn, but size and format block", () => {
     expect(imageIssues(img(1920, 1080), IMAGE_SPECS.youtubeThumbnail)).toEqual([{ level: "warn", message: "Is 1920 × 1080, needs 1280 × 720" }]);

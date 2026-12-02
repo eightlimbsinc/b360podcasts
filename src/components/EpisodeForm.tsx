@@ -242,7 +242,7 @@ export function EpisodeForm({ initial, isNew: initiallyNew }: { initial: Episode
 
           <section className="block" aria-labelledby="h-people">
             <h2 id="h-people">Speaker and guests</h2>
-            <p className="lede">Used on the website episode page. Headshots must be 626 × 770 px, JPG or PNG, face and upper body inside the safe zone, no text.</p>
+            <p className="lede">Used on the website episode page. Headshots can be any size, JPG or PNG, with no text on the image.</p>
             {ep.people.map((p, i) => {
               const guestN = ep.people.slice(0, i + 1).filter((x) => x.role === "guest").length;
               const hostN = ep.people.slice(0, i + 1).filter((x) => x.role === "host").length;

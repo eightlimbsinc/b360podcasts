@@ -62,7 +62,7 @@ Work in this order and stop for user review at the end of each phase.
 ## Asset rules
 | Asset | Size | Format |
 | --- | --- | --- |
-| Speaker/guest headshot | 626 × 770 px (strict) | JPG/PNG, no embedded text, face + upper body in safe zone (10–12% top/sides, 12–15% bottom) |
+| Speaker/guest headshot | Any size (no size check) | JPG/PNG, no embedded text |
 | YouTube thumbnail | 1280 × 720 px (warn if different) | JPG/PNG, ≤ 2 MB |
 | Spotify thumbnail | defaults to YouTube thumbnail | JPG/PNG |
 | Website landscape / portrait thumbnail | TBC | JPG/PNG |

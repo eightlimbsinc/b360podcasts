@@ -22,7 +22,8 @@ export interface ImageSpec {
 }
 
 export const IMAGE_SPECS = {
-  headshot: { width: 626, height: 770, strict: true, label: "626 × 770 px · JPG or PNG" },
+  // Any size is accepted; only the format is checked.
+  headshot: { label: "JPG or PNG" },
   youtubeThumbnail: { width: 1280, height: 720, maxBytes: 2 * 1024 * 1024, strict: false, label: "1280 × 720 px · JPG or PNG · 2 MB max" },
   spotifyThumbnail: { label: "JPG or PNG" },
   // Website thumbnail sizes are still to be confirmed (see CLAUDE.md): format check only.
@@ -123,9 +124,9 @@ export function readiness(ep: Episode): Readiness {
   const many = guests.length > 1;
   const website: Check[] = [
     { label: "Speaker named with bio", ok: named(hosts) },
-    { label: "Speaker headshot at 626 × 770", ok: headshotsOk(hosts) },
+    { label: "Speaker headshot", ok: headshotsOk(hosts) },
     { label: many ? `All ${guests.length} guests named with bios` : "Guest named with bio", ok: named(guests) },
-    { label: many ? "All guest headshots at 626 × 770" : "Guest headshot at 626 × 770", ok: headshotsOk(guests) },
+    { label: many ? "All guest headshots" : "Guest headshot", ok: headshotsOk(guests) },
     { label: "Slug", ok: !!ep.slug && !slugIssue(ep.slug) },
     { label: "Landscape thumbnail", ok: !!ep.website.thumbnail_landscape && !hasBad(imageIssues(ep.website.thumbnail_landscape, IMAGE_SPECS.websiteLandscape)) },
     { label: "Portrait thumbnail", ok: !!ep.website.thumbnail_portrait && !hasBad(imageIssues(ep.website.thumbnail_portrait, IMAGE_SPECS.websitePortrait)) },
